@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "verified_on": "2026-12-21",
+  "projects": [
+    {
+      "id": "python-slugify",
+      "url": "https://github.com/un33k/python-slugify.git",
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "package_path": "slugify/",
+      "role": "development",
+      "revisions": [
+        {"tag": "v8.0.4", "sha": "f85f9488520148d5f6899b5639199882b605e30a", "blob_count": 19, "blob_bytes": 56684, "python_count": 7, "python_bytes": 39125}
+      ]
+    },
+    {
+      "id": "humanize",
+      "url": "https://github.com/python-humanize/humanize.git",
+      "license": "MIT",
+      "license_path": "LICENCE",
+      "package_path": "src/humanize/",
+      "role": "demo",
+      "revisions": [
+        {"tag": "4.12.0", "sha": "a0602c70bb6e11322107b51114333bab7adab021", "blob_count": 83, "blob_bytes": 350725, "python_count": 12, "python_bytes": 92709},
+        {"tag": "4.12.1", "sha": "c11c08add7cfe22de4f27cd275c89a789c970dae", "blob_count": 83, "blob_bytes": 351009, "python_count": 12, "python_bytes": 92993}
+      ]
+    },
+    {
+      "id": "more-itertools",
+      "url": "https://github.com/more-itertools/more-itertools.git",
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "package_path": "more_itertools/",
+      "role": "holdout",
+      "revisions": [
+        {"tag": "v10.5.0", "sha": "4998a257373f36e91edef7324572ed8df10f39d1", "blob_count": 37, "blob_bytes": 552882, "python_count": 8, "python_bytes": 433713}
+      ]
+    }
+  ],
+  "symbols": [
+    {"id": "S01", "project": "python-slugify", "tag": "v8.0.4", "path": "slugify/slugify.py", "name": "slugify", "kind": "function", "lines": [75, 197]},
+    {"id": "S02", "project": "python-slugify", "tag": "v8.0.4", "path": "slugify/slugify.py", "name": "smart_truncate", "kind": "function", "lines": [27, 72]},
+    {"id": "S03", "project": "python-slugify", "tag": "v8.0.4", "path": "slugify/__main__.py", "name": "main", "kind": "function", "lines": [85, 94]},
+    {"id": "S04", "project": "python-slugify", "tag": "v8.0.4", "path": "slugify/__main__.py", "name": "parse_args", "kind": "function", "lines": [10, 65]},
+    {"id": "H01", "project": "humanize", "tag": "4.12.1", "path": "src/humanize/number.py", "name": "intcomma", "kind": "function", "lines": [113, 178]},
+    {"id": "H02", "project": "humanize", "tag": "4.12.1", "path": "src/humanize/i18n.py", "name": "thousands_separator", "kind": "function", "lines": [182, 192]},
+    {"id": "H03", "project": "humanize", "tag": "4.12.1", "path": "src/humanize/i18n.py", "name": "decimal_separator", "kind": "function", "lines": [195, 205]},
+    {"id": "H04", "project": "humanize", "tag": "4.12.1", "path": "src/humanize/filesize.py", "name": "naturalsize", "kind": "function", "lines": [34, 105]},
+    {"id": "H05", "project": "humanize", "tag": "4.12.0", "path": "src/humanize/filesize.py", "name": "naturalsize", "kind": "function", "lines": [34, 105]},
+    {"id": "M01", "project": "more-itertools", "tag": "v10.5.0", "path": "more_itertools/more.py", "name": "spy", "kind": "function", "lines": [1084, 1124]},
+    {"id": "M02", "project": "more-itertools", "tag": "v10.5.0", "path": "more_itertools/recipes.py", "name": "take", "kind": "function", "lines": [98, 111]}
+  ],
+  "relations": [
+    {"type": "CALLS", "from": "S01", "to": "S02", "line": 192},
+    {"type": "CALLS", "from": "S03", "to": "S04", "line": 89},
+    {"type": "CALLS", "from": "S03", "to": "S01", "line": 92, "import_line": 7},
+    {"type": "CALLS", "from": "H01", "to": "H02", "line": 149, "import_line": 6},
+    {"type": "CALLS", "from": "H01", "to": "H03", "line": 150, "import_line": 6},
+    {"type": "CALLS", "from": "M01", "to": "M02", "line": 1122, "import_line": 39}
+  ],
+  "sync": {
+    "project": "humanize",
+    "before": "4.12.0",
+    "after": "4.12.1",
+    "changed_paths": ["src/humanize/filesize.py", "tests/test_filesize.py"],
+    "changed_symbol": {"path": "src/humanize/filesize.py", "name": "naturalsize", "line": 97},
+    "unchanged_symbol": {"path": "src/humanize/number.py", "name": "intcomma"},
+    "expected_outdated": ["naturalsize"],
+    "expected_not_outdated": ["intcomma"]
+  }
+}

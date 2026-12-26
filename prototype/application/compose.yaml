@@ -1,0 +1,97 @@
+x-backend-db: &backend-db
+  CODEATLAS_DB_HOST: db
+  CODEATLAS_DB_PORT: "5432"
+  CODEATLAS_DB_NAME: ${POSTGRES_DB:-codeatlas}
+  CODEATLAS_DB_USER: ${POSTGRES_USER:-codeatlas}
+  CODEATLAS_DB_PASSWORD: ${POSTGRES_PASSWORD:-codeatlas-local-only}
+
+x-ai: &ai
+  CODEATLAS_LLM_PROVIDER: ${CODEATLAS_LLM_PROVIDER:-fake}
+  CODEATLAS_EMBEDDING_PROVIDER: ${CODEATLAS_EMBEDDING_PROVIDER:-fake}
+  CODEATLAS_LLM_MODEL: ${CODEATLAS_LLM_MODEL:-gemini-3.1-flash-lite}
+  CODEATLAS_EMBEDDING_MODEL: ${CODEATLAS_EMBEDDING_MODEL:-gemini-embedding-2}
+  CODEATLAS_EMBEDDING_DIMENSIONS: ${CODEATLAS_EMBEDDING_DIMENSIONS:-768}
+  CODEATLAS_AI_TIMEOUT_SECONDS: ${CODEATLAS_AI_TIMEOUT_SECONDS:-30}
+  CODEATLAS_AI_BILLING_MODE: ${CODEATLAS_AI_BILLING_MODE:-disabled}
+  CODEATLAS_AI_DAILY_REQUESTS: ${CODEATLAS_AI_DAILY_REQUESTS:-100}
+  CODEATLAS_AI_GEMINI_REQUESTS_PER_MINUTE: ${CODEATLAS_AI_GEMINI_REQUESTS_PER_MINUTE:-5}
+  CODEATLAS_AI_DAILY_TOKENS: ${CODEATLAS_AI_DAILY_TOKENS:-300000}
+  CODEATLAS_AI_DAILY_COST_MICROS: ${CODEATLAS_AI_DAILY_COST_MICROS:-0}
+  CODEATLAS_AI_LLM_INPUT_PRICE: ${CODEATLAS_AI_LLM_INPUT_PRICE:-}
+  CODEATLAS_AI_LLM_OUTPUT_PRICE: ${CODEATLAS_AI_LLM_OUTPUT_PRICE:-}
+  CODEATLAS_AI_EMBEDDING_PRICE: ${CODEATLAS_AI_EMBEDDING_PRICE:-}
+  GEMINI_API_KEY: ${CODEATLAS_GEMINI_API_KEY:-}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-codeatlas}
+      POSTGRES_USER: ${POSTGRES_USER:-codeatlas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codeatlas-local-only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/01-vector.sql:/docker-entrypoint-initdb.d/01-vector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  api:
+    build: &backend-build ./backend
+    command:
+      - /bin/sh
+      - -ec
+      - /app/.venv/bin/alembic upgrade head && exec /app/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      <<: [*backend-db, *ai]
+      CODEATLAS_STORAGE_DIR: /var/lib/codeatlas/repositories
+      CODEATLAS_ENVIRONMENT: ${CODEATLAS_ENVIRONMENT:-local}
+      CODEATLAS_SESSION_TTL_SECONDS: ${CODEATLAS_SESSION_TTL_SECONDS:-28800}
+    volumes:
+      - repository_data:/var/lib/codeatlas/repositories
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+
+  worker:
+    build: *backend-build
+    command: ["/app/.venv/bin/python", "-m", "app.worker"]
+    environment:
+      <<: [*backend-db, *ai]
+      CODEATLAS_STORAGE_DIR: /var/lib/codeatlas/repositories
+      CODEATLAS_JOB_LEASE_SECONDS: ${CODEATLAS_JOB_LEASE_SECONDS:-30}
+      CODEATLAS_JOB_POLL_SECONDS: ${CODEATLAS_JOB_POLL_SECONDS:-1}
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - repository_data:/var/lib/codeatlas/repositories
+    stop_grace_period: 30s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${CODEATLAS_HTTP_PORT:-8080}:80"
+    volumes:
+      - ./infrastructure/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres_data:
+  repository_data:

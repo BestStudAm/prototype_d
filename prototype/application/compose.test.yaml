@@ -1,0 +1,5 @@
+# Test override only: assign a temporary loopback port for host-side pytest.
+services:
+  db:
+    ports:
+      - "127.0.0.1:0:5432"
